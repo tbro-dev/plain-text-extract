@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace PlainTextExtractor.Services.Http;
 
-public sealed class HttpFetchService(HttpClient httpClient) : IHttpFetchService
+public sealed class HttpFetchService(HttpClient httpClient, IMemoryCache memoryCache) : IHttpFetchService
 {
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
     private const int MaxResponseSizeBytes = 10 * 1024 * 1024;
 
     public async Task<HttpFetchResult> FetchAsync(
@@ -23,6 +25,12 @@ public sealed class HttpFetchService(HttpClient httpClient) : IHttpFetchService
         if (validatedAddresses.Count == 0)
         {
             throw new ArgumentException("At least one validated destination address is required.", nameof(validatedAddresses));
+        }
+
+        var cacheKey = $"page-content:{uri.AbsoluteUri}";
+        if (memoryCache.TryGetValue(cacheKey, out HttpFetchResult? cachedResult))
+        {
+            return cachedResult!;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
@@ -72,7 +80,9 @@ public sealed class HttpFetchService(HttpClient httpClient) : IHttpFetchService
         var encoding = string.IsNullOrWhiteSpace(charset) ? Encoding.UTF8 : Encoding.GetEncoding(charset);
         using var reader = new StreamReader(contentBuffer, encoding, detectEncodingFromByteOrderMarks: true);
 
-        return new HttpFetchResult(response.StatusCode, await reader.ReadToEndAsync(cancellationToken), null);
+        var result = new HttpFetchResult(response.StatusCode, await reader.ReadToEndAsync(cancellationToken), null);
+        memoryCache.Set(cacheKey, result, CacheDuration);
+        return result;
     }
 
     private static bool IsRedirect(HttpStatusCode statusCode) =>

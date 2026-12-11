@@ -11,9 +11,9 @@ public sealed class InMemoryExtractionResultStore : IExtractionResultStore
     private readonly ConcurrentDictionary<Guid, StoredResult> _results = new();
     private readonly object _gate = new();
 
-    public Guid Store(ExtractionResult result)
+    public Guid Store(ExtractionBatchResult batch)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(batch);
 
         lock (_gate)
         {
@@ -25,25 +25,25 @@ public sealed class InMemoryExtractionResultStore : IExtractionResultStore
             }
 
             var id = Guid.NewGuid();
-            _results[id] = new StoredResult(result with { Id = id }, DateTimeOffset.UtcNow.Add(ResultLifetime));
+            _results[id] = new StoredResult(batch with { Id = id }, DateTimeOffset.UtcNow.Add(ResultLifetime));
             return id;
         }
     }
 
-    public bool TryGet(Guid id, out ExtractionResult? result)
+    public bool TryGet(Guid id, out ExtractionBatchResult? batch)
     {
         if (_results.TryGetValue(id, out var storedResult))
         {
             if (storedResult.ExpiresAt > DateTimeOffset.UtcNow)
             {
-                result = storedResult.Result;
+                batch = storedResult.Batch;
                 return true;
             }
 
             _results.TryRemove(id, out _);
         }
 
-        result = null;
+        batch = null;
         return false;
     }
 
@@ -58,5 +58,5 @@ public sealed class InMemoryExtractionResultStore : IExtractionResultStore
         }
     }
 
-    private sealed record StoredResult(ExtractionResult Result, DateTimeOffset ExpiresAt);
+    private sealed record StoredResult(ExtractionBatchResult Batch, DateTimeOffset ExpiresAt);
 }

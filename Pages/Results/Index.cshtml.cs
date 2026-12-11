@@ -3,28 +3,31 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PlainTextExtractor.Models;
+using PlainTextExtractor.Services.Export;
 using PlainTextExtractor.Services.Results;
 
 namespace PlainTextExtractor.Pages.Results;
 
-public sealed class IndexModel(IExtractionResultStore resultStore) : PageModel
+public sealed class IndexModel(
+    IExtractionResultStore resultStore,
+    IMarkdownGenerator markdownGenerator) : PageModel
 {
-    public ExtractionResult? Result { get; private set; }
+    public ExtractionBatchResult? Batch { get; private set; }
 
     public IActionResult OnGet(Guid id)
     {
-        if (!resultStore.TryGet(id, out var result))
+        if (!resultStore.TryGet(id, out var batch))
         {
             return NotFound();
         }
 
-        Result = result;
+        Batch = batch;
         return Page();
     }
 
-    public IActionResult OnGetDownloadTxt(Guid id)
+    public IActionResult OnGetDownloadTxt(Guid id, int index)
     {
-        if (!resultStore.TryGet(id, out var result) || result is null || !result.IsSuccess || result.Document is not { } document)
+        if (!TryGetDocument(id, index, out var document))
         {
             return NotFound();
         }
@@ -32,6 +35,33 @@ public sealed class IndexModel(IExtractionResultStore resultStore) : PageModel
         var content = $"{document.Title}{Environment.NewLine}{new string('-', 33)}{Environment.NewLine}{Environment.NewLine}{document.TextContent}";
         var fileName = $"{CreateSafeFileName(document.Title)}.txt";
         return File(Encoding.UTF8.GetBytes(content), "text/plain; charset=utf-8", fileName);
+    }
+
+    public IActionResult OnGetDownloadMarkdown(Guid id, int index)
+    {
+        if (!TryGetDocument(id, index, out var document))
+        {
+            return NotFound();
+        }
+
+        var content = markdownGenerator.Generate(document);
+        var fileName = $"{CreateSafeFileName(document.Title)}.md";
+        return File(Encoding.UTF8.GetBytes(content), "text/markdown; charset=utf-8", fileName);
+    }
+
+    private bool TryGetDocument(Guid id, int index, out ReadableDocument document)
+    {
+        if (resultStore.TryGet(id, out var batch) &&
+            batch is not null &&
+            index >= 0 && index < batch.Results.Count &&
+            batch.Results[index] is { IsSuccess: true, Document: { } readableDocument })
+        {
+            document = readableDocument;
+            return true;
+        }
+
+        document = null!;
+        return false;
     }
 
     private static string CreateSafeFileName(string title)

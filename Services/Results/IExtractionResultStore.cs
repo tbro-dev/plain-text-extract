@@ -4,7 +4,7 @@ namespace PlainTextExtractor.Services.Results;
 
 public interface IExtractionResultStore
 {
-    Guid Store(ExtractionResult result);
+    Guid Store(ExtractionBatchResult batch);
 
-    bool TryGet(Guid id, out ExtractionResult? result);
+    bool TryGet(Guid id, out ExtractionBatchResult? batch);
 }
