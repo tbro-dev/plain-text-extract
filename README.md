@@ -1,39 +1,79 @@
 # Plain Text Extractor
 
-An ASP.NET Core 10 Razor Pages application for extracting web content and exporting it as plain text.
+Plain Text Extractor is an ASP.NET Core 10 Razor Pages application that turns web pages into clean, readable text. Submit a page URL to extract it directly, or enter keywords to search the web and extract several results. Review the extracted content in the browser, then download each successful page as a UTF-8 text file or Markdown document.
 
-## Start the application
+## Get started
 
-1. Install the **.NET 10 SDK**.
-2. Open PowerShell in the repository folder.
-3. Restore dependencies and build the project:
+### Requirements
 
-   ```powershell
-   dotnet restore .\PlainTextExtractor.csproj
-   dotnet build .\PlainTextExtractor.csproj
-   ```
+- .NET 10 SDK
+- A Brave Search API key if you want to use keyword search (direct URL extraction does not require one)
 
-4. Start the app:
+### Run locally
 
-   ```powershell
-   dotnet run --project .\PlainTextExtractor.csproj
-   ```
+From PowerShell in the repository folder:
 
-5. Open [http://localhost:5186](http://localhost:5186) in your browser. Press **Ctrl+C** in PowerShell to stop the app.
+```powershell
+dotnet restore .\PlainTextExtractor.csproj
+dotnet build .\PlainTextExtractor.csproj
+dotnet run --project .\PlainTextExtractor.csproj
+```
 
-The application currently provides the Razor Pages scaffold, an input form for a target URL or search keywords, an HTTP fetch service, a URL safety validator, an HTML downloader, an AngleSharp-based readability extractor, an HTML-to-plain-text sanitizer, models for readable documents, individual and batch extraction outcomes, and search results, a Brave Search provider, and a results page with TXT and Markdown downloads. The downloader validates the URL and each redirect, then pins each request to the validated IP addresses to prevent DNS rebinding. The fetch service uses `HttpClientFactory`, a 30-second timeout, an identifiable user agent, a 10 MB response limit, and caches successful page responses for five minutes. Search results are cached for ten minutes. The application allows up to 10 requests per minute per authenticated user, or per remote IP address for anonymous visitors; excess requests receive HTTP 429. The validator permits only HTTP/HTTPS and rejects localhost and non-public IP addresses, including private and link-local ranges. Batch extraction processes up to four URLs concurrently, preserves input order in the results, and reports failures per page without stopping the rest of the batch. The readability service selects likely article content and returns the title, content HTML, and text content. The sanitizer removes scripts, styles, hidden content, and common navigation noise; it preserves readable heading, paragraph, list, and table structure while normalizing whitespace and line endings. Batch results are held in memory for up to 30 minutes. Successful pages can be downloaded individually as UTF-8 TXT or Markdown files. Keyword search uses the Brave Search API and requires an API key from Brave Search. Set the key in PowerShell before starting the app (replace the placeholder with your key):
+Open [http://localhost:5186](http://localhost:5186) in your browser. Stop the application with **Ctrl+C**.
+
+### Configure keyword search
+
+Set the Brave Search key in the same PowerShell session before running the application. Replace the placeholder with your key:
 
 ```powershell
 $env:Search__Brave__ApiKey = "your-brave-search-api-key"
 dotnet run --project .\PlainTextExtractor.csproj
 ```
 
-The provider validates the query and requested count, returns titles, URLs, and snippets, and reports missing credentials or provider failures explicitly. Keyword search feeds the batch extraction workflow.
+The key is only needed for keyword searches. The provider validates queries and requested result counts (1–20), and returns search titles, URLs, and snippets. Do not commit API keys to source control; use environment variables or a production secret store.
 
-Outbound HTTP calls use Polly-based retry and timeout resilience. Defaults are a 30-second request timeout, up to three retries with exponential backoff and jitter; configure them under `OutboundHttp` in `appsettings.json` or with environment variables such as `OutboundHttp__Retry__MaxRetryAttempts`. Values are validated at startup. Production exceptions are logged server-side while users see generic error messages; unhandled errors use the request-correlated error page, and HTTP error statuses render a matching status page.
+## Features
 
-The test project includes unit coverage for SSRF URL validation, HTML sanitization, readability extraction, search provider behavior, batch extraction, caching, result downloads, and request rate-limit partitioning, plus integration tests for form-to-results extraction and TXT/Markdown downloads. Run the full suite with:
+### Extraction and exports
+
+- Accepts a target URL or search keywords; search result count defaults to five.
+- Uses Brave Search for keyword queries, then extracts result pages as a batch.
+- Extracts likely article content with AngleSharp-based readability processing, including titles and meaningful body content.
+- Converts content to readable plain text, preserving headings, paragraphs, lists, and tables while removing scripts, styles, hidden elements, and common navigation noise.
+- Displays individual successes and failures together; one failed page does not stop the rest of a batch.
+- Processes up to four pages concurrently while preserving result order.
+- Offers per-page UTF-8 TXT and Markdown downloads.
+- Keeps batches in memory for up to 30 minutes.
+
+### Security and reliability
+
+- Allows HTTP and HTTPS only. Rejects localhost and non-public addresses, including private and link-local IP ranges.
+- Validates redirects and pins each connection to the validated address to mitigate DNS rebinding and redirect-based SSRF.
+- Limits downloaded page content to 10 MB and configures HTTP clients with a 30-second default timeout and the `PlainTextExtractorBot/1.0` user agent.
+- Caches successful page responses for five minutes and search responses for ten minutes.
+- Applies a global limit of 10 requests per minute per authenticated user, or per remote IP address for anonymous visitors. Rate-limited requests receive HTTP 429.
+- Uses Polly-based HTTP resilience with up to three retries, exponential backoff, jitter, and a 30-second total request timeout by default.
+- Logs failures server-side and shows generic user-facing extraction errors. Unhandled application errors display a request-correlated error page; HTTP errors display status-specific pages.
+
+## Configuration
+
+HTTP resilience settings are in the `OutboundHttp` section of `appsettings.json`. They can be overridden with environment variables:
+
+| Setting | Default | Description |
+| --- | ---: | --- |
+| `OutboundHttp__TimeoutSeconds` | `30` | Total outbound request timeout in seconds (valid range: 1–120). |
+| `OutboundHttp__Retry__MaxRetryAttempts` | `3` | Maximum retry attempts (valid range: 0–5). |
+| `OutboundHttp__Retry__DelayMilliseconds` | `200` | Base retry delay in milliseconds (valid range: 0–5000); exponential backoff and jitter are applied. |
+| `Search__Brave__ApiKey` | Not set | Brave Search API key; required only for keyword searches. |
+
+Invalid HTTP resilience settings fail validation at application startup.
+
+## Tests
+
+Run the complete unit and integration test suite with:
 
 ```powershell
 dotnet test .\tests\PlainTextExtractor.Tests\PlainTextExtractor.Tests.csproj
 ```
+
+The tests cover URL/SSRF validation, sanitization and readability, search behavior, extraction and caching, exports, rate-limit partitioning, and integration workflows for form submission, results, downloads, retry behavior, and error pages.
