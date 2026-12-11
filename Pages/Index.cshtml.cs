@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using PlainTextExtractor.Models;
+using PlainTextExtractor.Services.Results;
 
 namespace PlainTextExtractor.Pages;
 
-public class IndexModel : PageModel
+public class IndexModel(IExtractionResultStore resultStore) : PageModel
 {
     [BindProperty]
     [Display(Name = "Target URL")]
@@ -18,8 +20,6 @@ public class IndexModel : PageModel
     [Display(Name = "Number of Search Results")]
     [Range(1, 20, ErrorMessage = "Choose between 1 and 20 results.")]
     public int ResultsCount { get; set; } = 5;
-
-    public string? StatusMessage { get; private set; }
 
     public void OnGet()
     {
@@ -37,7 +37,14 @@ public class IndexModel : PageModel
             return Page();
         }
 
-        StatusMessage = "Your request is valid. Content extraction and search will be available in a later stage.";
-        return Page();
+        var source = !string.IsNullOrWhiteSpace(TargetUrl)
+            ? TargetUrl.Trim()
+            : $"Search: {SearchKeywords!.Trim()}";
+        var resultId = resultStore.Store(new ExtractionResult(
+            source,
+            null,
+            "Request validation succeeded, but content extraction and search are not connected yet."));
+
+        return RedirectToPage("/Results/Index", new { id = resultId });
     }
 }
