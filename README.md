@@ -21,4 +21,4 @@ An ASP.NET Core 10 Razor Pages application for extracting web content and export
 
 5. Open [http://localhost:5186](http://localhost:5186) in your browser. Press **Ctrl+C** in PowerShell to stop the app.
 
-The initial stage provides the Razor Pages scaffold, shared layout, and dependency-injection setup. Input, extraction, search, and export features are intentionally not implemented yet.
+The application currently provides the Razor Pages scaffold and an input form for a target URL or search keywords, with a configurable result count. Submitting validates the input; fetching pages, searching, and extracting content are planned for later stages.

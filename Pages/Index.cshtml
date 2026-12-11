@@ -4,8 +4,47 @@
     ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Plain Text Extractor</h1>
-    <p class="lead">A web content extraction and plain-text export application.</p>
-    <p>The application foundation is ready. Content extraction features will be added in later stages.</p>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="text-center mb-4">
+            <h1 class="display-4">Plain Text Extractor</h1>
+            <p class="lead">Extract readable content from a web page or search by keywords.</p>
+        </div>
+
+        <form method="post" class="card card-body shadow-sm">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="TargetUrl" class="form-label"></label>
+                <input asp-for="TargetUrl" class="form-control" autocomplete="url" />
+                <span asp-validation-for="TargetUrl" class="text-danger"></span>
+            </div>
+
+            <div class="text-center mb-3" aria-hidden="true">— or —</div>
+
+            <div class="mb-3">
+                <label asp-for="SearchKeywords" class="form-label"></label>
+                <input asp-for="SearchKeywords" class="form-control" />
+                <span asp-validation-for="SearchKeywords" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ResultsCount" class="form-label"></label>
+                <input asp-for="ResultsCount" class="form-control" min="1" max="20" />
+                <span asp-validation-for="ResultsCount" class="text-danger"></span>
+                <div class="form-text">Choose between 1 and 20 results.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Extract Content</button>
+        </form>
+
+        @if (Model.StatusMessage is not null)
+        {
+            <div class="alert alert-info mt-3" role="status">@Model.StatusMessage</div>
+        }
+    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
