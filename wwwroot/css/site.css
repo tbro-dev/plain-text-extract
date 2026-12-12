@@ -21,6 +21,19 @@ body {
   margin-bottom: 60px;
 }
 
+.reader-page {
+  height: min(60vh, 40rem);
+  min-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.reader-controls {
+  margin-top: 0.75rem;
+}
+
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
   color: var(--bs-secondary-color);
   text-align: end;

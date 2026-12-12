@@ -42,7 +42,8 @@ The key is only needed for keyword searches. The provider validates queries and 
 - Converts content to readable plain text, preserving headings, paragraphs, lists, and tables while removing scripts, styles, hidden elements, and common navigation noise.
 - Displays individual successes and failures together; one failed page does not stop the rest of a batch.
 - Processes up to four pages concurrently while preserving result order.
-- Offers per-page UTF-8 TXT and Markdown downloads.
+- Offers per-page UTF-8 TXT and Markdown downloads, plus a button to copy the complete extracted text to the clipboard.
+- Presents long results in a paginated, reader-style window with previous/next controls and a page indicator.
 - Keeps batches in memory for up to 30 minutes.
 
 ### Security and reliability

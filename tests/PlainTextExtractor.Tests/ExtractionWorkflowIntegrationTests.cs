@@ -46,8 +46,17 @@ public sealed class ExtractionWorkflowIntegrationTests
         var markdownLink = document.QuerySelectorAll("a")
             .FirstOrDefault(link => link.TextContent.Contains("Download Markdown", StringComparison.Ordinal))?
             .GetAttribute("href");
+        var copyButton = document.QuerySelector("button[data-copy-target]");
+        var copyTargetId = copyButton?.GetAttribute("data-copy-target");
         Assert.NotNull(txtLink);
         Assert.NotNull(markdownLink);
+        Assert.NotNull(copyButton);
+        Assert.Contains("Copy text", copyButton!.TextContent);
+        Assert.Contains("Extracted article text.", document.GetElementById(copyTargetId!)?.TextContent);
+        Assert.NotNull(document.QuerySelector("[data-reader-page]"));
+        Assert.Contains("Page 1 of 1", document.QuerySelector("[data-reader-progress]")?.TextContent);
+        Assert.NotNull(document.QuerySelector("button[data-reader-previous]"));
+        Assert.NotNull(document.QuerySelector("button[data-reader-next]"));
 
         using var txtResponse = await client.GetAsync(txtLink);
         var txt = await txtResponse.Content.ReadAsStringAsync();

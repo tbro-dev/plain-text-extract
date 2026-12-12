@@ -7,7 +7,7 @@ public sealed class HtmlDownloader(
     IUrlSafetyValidator urlSafetyValidator,
     IHttpFetchService httpFetchService) : IHtmlDownloader
 {
-    private const int MaxRedirects = 5;
+    private const int MaxRedirects = 10;
 
     public async Task<DownloadedHtml> DownloadAsync(string url, CancellationToken cancellationToken = default)
     {
