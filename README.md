@@ -36,7 +36,7 @@ The key is only needed for keyword searches. The provider validates queries and 
 
 ### Extraction and exports
 
-- Accepts a target URL or search keywords; search result count defaults to five.
+- Accepts a target URL or search keywords; search result count defaults to five. Bare domains such as `example.com` automatically use HTTPS.
 - Uses Brave Search for keyword queries, then extracts result pages as a batch.
 - Extracts likely article content with AngleSharp-based readability processing, including titles and meaningful body content.
 - Converts content to readable plain text, preserving headings, paragraphs, lists, and tables while removing scripts, styles, hidden elements, and common navigation noise.
@@ -44,6 +44,8 @@ The key is only needed for keyword searches. The provider validates queries and 
 - Processes up to four pages concurrently while preserving result order.
 - Offers per-page UTF-8 TXT and Markdown downloads, plus a button to copy the complete extracted text to the clipboard.
 - Presents long results in a paginated, reader-style window with previous/next controls and a page indicator.
+- Searches extracted text case-insensitively, highlights matches, and navigates to the reader page containing each match.
+- Saves up to 10 recent URL and keyword queries in browser local storage. The sidebar can rerun individual queries, delete one entry, or clear all history; entries remain on that browser only.
 - Keeps batches in memory for up to 30 minutes.
 
 ### Security and reliability

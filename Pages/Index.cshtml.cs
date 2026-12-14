@@ -43,15 +43,16 @@ public class IndexModel(
             return Page();
         }
 
-        var source = !string.IsNullOrWhiteSpace(TargetUrl)
-            ? TargetUrl.Trim()
-            : $"Search: {SearchKeywords!.Trim()}";
+        var normalizedTargetUrl = string.IsNullOrWhiteSpace(TargetUrl)
+            ? null
+            : AddHttpsSchemeIfMissing(TargetUrl.Trim());
+        var source = normalizedTargetUrl ?? $"Search: {SearchKeywords!.Trim()}";
         IReadOnlyList<ExtractionResult> results;
         string? message = null;
 
-        if (!string.IsNullOrWhiteSpace(TargetUrl))
+        if (normalizedTargetUrl is not null)
         {
-            results = await contentExtractionService.ExtractBatchAsync([TargetUrl.Trim()], cancellationToken);
+            results = await contentExtractionService.ExtractBatchAsync([normalizedTargetUrl], cancellationToken);
         }
         else
         {
@@ -78,7 +79,36 @@ public class IndexModel(
             }
         }
 
-        var resultId = resultStore.Store(new ExtractionBatchResult(source, results, message));
+        var batch = new ExtractionBatchResult(source, results, message)
+        {
+            TargetUrl = normalizedTargetUrl,
+            SearchKeywords = normalizedTargetUrl is null ? SearchKeywords!.Trim() : null,
+            ResultsCount = ResultsCount
+        };
+        var resultId = resultStore.Store(batch);
         return RedirectToPage("/Results/Index", new { id = resultId });
+    }
+
+    private static string AddHttpsSchemeIfMissing(string url)
+    {
+        var colonIndex = url.IndexOf(':');
+        if (colonIndex > 0)
+        {
+            var separatorIndex = url.IndexOfAny(['/', '?', '#']);
+            var scheme = url[..colonIndex];
+            var hasSchemeSyntax = (separatorIndex < 0 || colonIndex < separatorIndex) &&
+                                  char.IsAsciiLetter(scheme[0]) &&
+                                  scheme.All(character => char.IsAsciiLetterOrDigit(character) || character is '+' or '-' or '.');
+            var portText = url[(colonIndex + 1)..].Split(['/', '?', '#'], 2)[0];
+            var isBareDomainWithPort = Uri.CheckHostName(scheme) == UriHostNameType.Dns &&
+                                       portText.Length > 0 &&
+                                       portText.All(char.IsAsciiDigit);
+            if (hasSchemeSyntax && !isBareDomainWithPort)
+            {
+                return url;
+            }
+        }
+
+        return $"https://{url}";
     }
 }

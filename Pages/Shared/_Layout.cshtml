@@ -17,9 +17,24 @@
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+        <div class="row g-4">
+            <aside class="col-lg-3 query-history" aria-labelledby="query-history-title">
+                <h2 id="query-history-title" class="h5">Previous queries</h2>
+                <p class="small text-muted">Saved in this browser only.</p>
+                <ol class="list-unstyled" data-query-history-list></ol>
+                <p class="small text-muted" data-query-history-empty>No saved queries yet.</p>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-query-history-clear disabled>Delete all</button>
+                <p class="visually-hidden" data-query-history-status role="status" aria-live="polite"></p>
+            </aside>
+            <main role="main" class="col-lg-9 pb-3">
+                @RenderBody()
+            </main>
+        </div>
+        <form method="post" asp-page="/Index" class="d-none" data-query-history-form>
+            <input type="hidden" name="TargetUrl" />
+            <input type="hidden" name="SearchKeywords" />
+            <input type="hidden" name="ResultsCount" value="5" />
+        </form>
     </div>
 
     <footer class="border-top footer text-muted">

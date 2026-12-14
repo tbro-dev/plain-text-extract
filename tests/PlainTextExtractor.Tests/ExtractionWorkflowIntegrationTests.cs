@@ -34,12 +34,18 @@ public sealed class ExtractionWorkflowIntegrationTests
         var resultHtml = await resultPage.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, resultPage.StatusCode);
+        Assert.Contains("data-query-history-entry", resultHtml);
+        Assert.Contains("data-target-url=\"https://example.test/article\"", resultHtml);
+        Assert.Contains("Previous queries", resultHtml);
+        Assert.Contains("Delete all", resultHtml);
         Assert.Contains("Integration article", resultHtml);
         Assert.Contains("Extracted article text.", resultHtml);
         Assert.DoesNotContain("Navigation should be removed.", resultHtml);
 
         var parser = new HtmlParser();
         var document = await parser.ParseDocumentAsync(resultHtml);
+        var sourceLink = document.QuerySelectorAll("a")
+            .FirstOrDefault(link => link.TextContent.Contains("Open source", StringComparison.Ordinal));
         var txtLink = document.QuerySelectorAll("a")
             .FirstOrDefault(link => link.TextContent.Contains("Download TXT", StringComparison.Ordinal))?
             .GetAttribute("href");
@@ -48,6 +54,11 @@ public sealed class ExtractionWorkflowIntegrationTests
             .GetAttribute("href");
         var copyButton = document.QuerySelector("button[data-copy-target]");
         var copyTargetId = copyButton?.GetAttribute("data-copy-target");
+        Assert.NotNull(sourceLink);
+        Assert.Equal("https://example.test/article", sourceLink!.GetAttribute("href"));
+        Assert.Equal("_blank", sourceLink.GetAttribute("target"));
+        Assert.Contains("noopener", sourceLink.GetAttribute("rel"));
+        Assert.Contains("noreferrer", sourceLink.GetAttribute("rel"));
         Assert.NotNull(txtLink);
         Assert.NotNull(markdownLink);
         Assert.NotNull(copyButton);
@@ -57,6 +68,10 @@ public sealed class ExtractionWorkflowIntegrationTests
         Assert.Contains("Page 1 of 1", document.QuerySelector("[data-reader-progress]")?.TextContent);
         Assert.NotNull(document.QuerySelector("button[data-reader-previous]"));
         Assert.NotNull(document.QuerySelector("button[data-reader-next]"));
+        Assert.NotNull(document.QuerySelector("input[data-reader-search-input]"));
+        Assert.NotNull(document.QuerySelector("button[data-reader-match-previous]"));
+        Assert.NotNull(document.QuerySelector("button[data-reader-match-next]"));
+        Assert.NotNull(document.QuerySelector("[data-reader-search-status][aria-live='polite']"));
 
         using var txtResponse = await client.GetAsync(txtLink);
         var txt = await txtResponse.Content.ReadAsStringAsync();
@@ -92,6 +107,8 @@ public sealed class ExtractionWorkflowIntegrationTests
         var resultHtml = await resultPage.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, resultPage.StatusCode);
+        Assert.Contains("data-search-keywords=\"integration testing\"", resultHtml);
+        Assert.Contains("data-results-count=\"2\"", resultHtml);
         Assert.Contains("1 of 2 pages extracted successfully.", resultHtml);
         Assert.Contains("Integration article", resultHtml);
         Assert.Contains("This page could not be extracted. Please try another URL.", resultHtml);

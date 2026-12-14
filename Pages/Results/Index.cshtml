@@ -10,6 +10,10 @@
 
         @if (Model.Batch is { } batch)
         {
+            <div data-query-history-entry
+                 data-target-url="@batch.TargetUrl"
+                 data-search-keywords="@batch.SearchKeywords"
+                 data-results-count="@batch.ResultsCount"></div>
             <p class="text-muted">Source: <code>@batch.Source</code></p>
             <p>@batch.SuccessCount of @batch.Results.Count pages extracted successfully.</p>
 
@@ -34,17 +38,34 @@
                     {
                         <h2 class="h4">@document.Title</h2>
                         <div class="d-flex gap-2 mb-3">
+                            <a href="@result.Url" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary">Open source</a>
                             <a asp-page-handler="DownloadTxt" asp-route-id="@batch.Id" asp-route-index="@index" class="btn btn-primary">Download TXT</a>
                             <a asp-page-handler="DownloadMarkdown" asp-route-id="@batch.Id" asp-route-index="@index" class="btn btn-outline-primary">Download Markdown</a>
                             <button type="button" class="btn btn-outline-secondary" data-copy-target="extracted-text-@batch.Id-@index" data-copy-status="copy-status-@batch.Id-@index">Copy text</button>
                         </div>
                         <p id="copy-status-@batch.Id-@index" class="visually-hidden" role="status" aria-live="polite"></p>
                         <div class="reader" data-reader>
+                            <form class="reader-search row g-2 align-items-end mb-3" data-reader-search role="search">
+                                <div class="col">
+                                    <label class="form-label" for="reader-search-@batch.Id-@index">Find in text</label>
+                                    <input id="reader-search-@batch.Id-@index" class="form-control" type="search" data-reader-search-input autocomplete="off" />
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-outline-primary">Search</button>
+                                </div>
+                                <div class="col-auto d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-secondary" data-reader-match-previous disabled>Previous match</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-reader-match-next disabled>Next match</button>
+                                </div>
+                                <div class="col-12">
+                                    <span class="small text-muted" data-reader-search-status role="status" aria-live="polite"></span>
+                                </div>
+                            </form>
                             <pre id="extracted-text-@batch.Id-@index" class="reader-page border rounded bg-light p-3" data-reader-page tabindex="0">@document.TextContent</pre>
                             <nav class="reader-controls d-flex align-items-center justify-content-between gap-3" aria-label="Text pages">
-                                <button type="button" class="btn btn-outline-secondary" data-reader-previous disabled>Previous</button>
+                                <button type="button" class="btn btn-outline-secondary" data-reader-previous disabled>Previous page</button>
                                 <span class="text-muted" data-reader-progress role="status" aria-live="polite">Page 1 of 1</span>
-                                <button type="button" class="btn btn-outline-secondary" data-reader-next disabled>Next</button>
+                                <button type="button" class="btn btn-outline-secondary" data-reader-next disabled>Next page</button>
                             </nav>
                         </div>
                     }

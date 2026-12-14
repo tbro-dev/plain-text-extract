@@ -10,7 +10,7 @@ public sealed class AngleSharpReadabilityService : IReadabilityService
     private static readonly string[] NonContentSelectors =
     [
         "script", "style", "noscript", "template", "svg", "iframe", "nav", "footer", "aside",
-        "form", "button", "input", "select", "textarea"
+        "button", "input", "select", "textarea"
     ];
 
     private static readonly Regex NoiseClassPattern = new(
@@ -36,34 +36,8 @@ public sealed class AngleSharpReadabilityService : IReadabilityService
         return new ReadableDocument(title, contentRoot.InnerHtml, contentRoot.TextContent);
     }
 
-    private static IElement FindContentRoot(IDocument document)
-    {
-        var semanticCandidate = document.QuerySelectorAll("article, main, [role='main']")
-            .OrderByDescending(ScoreContent)
-            .FirstOrDefault();
-
-        if (semanticCandidate is not null)
-        {
-            return semanticCandidate;
-        }
-
-        return document.QuerySelectorAll("body section, body div")
-            .Where(element => !IsNoiseElement(element))
-            .OrderByDescending(ScoreContent)
-            .FirstOrDefault() ?? document.Body ?? document.DocumentElement!;
-    }
-
-    private static double ScoreContent(IElement element)
-    {
-        var textLength = element.TextContent.Trim().Length;
-        var paragraphCount = element.QuerySelectorAll("p").Length;
-        var headingCount = element.QuerySelectorAll("h1, h2, h3, h4, h5, h6").Length;
-        var listAndTableCount = element.QuerySelectorAll("ul, ol, table").Length;
-        var linkTextLength = element.QuerySelectorAll("a").Sum(link => link.TextContent.Trim().Length);
-        var linkDensity = textLength == 0 ? 1 : (double)linkTextLength / textLength;
-
-        return textLength + paragraphCount * 100 + headingCount * 30 + listAndTableCount * 50 - linkDensity * textLength;
-    }
+    private static IElement FindContentRoot(IDocument document) =>
+        document.QuerySelector("main, [role='main']") ?? document.Body ?? document.DocumentElement!;
 
     private static void RemoveNonContentElements(IElement contentRoot)
     {

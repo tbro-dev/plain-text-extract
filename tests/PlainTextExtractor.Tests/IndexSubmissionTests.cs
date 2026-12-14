@@ -34,6 +34,44 @@ public sealed class IndexSubmissionTests
     }
 
     [Fact]
+    public async Task OnPostAsync_AddsHttpsSchemeToBareDomainAndSavesNormalizedUrl()
+    {
+        var store = new InMemoryExtractionResultStore();
+        var extraction = new FakeContentExtractionService(urls =>
+            [new ExtractionResult(urls.Single(), new ReadableDocument("Article", "<p>Text</p>", "Text"), null)]);
+        var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
+        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        {
+            TargetUrl = "  busymakingmedia.com/services "
+        };
+
+        var result = Assert.IsType<RedirectToPageResult>(await page.OnPostAsync(CancellationToken.None));
+        var id = Assert.IsType<Guid>(result.RouteValues!["id"]);
+
+        Assert.Equal(["https://busymakingmedia.com/services"], extraction.RequestedUrls);
+        Assert.True(store.TryGet(id, out var batch));
+        Assert.Equal("https://busymakingmedia.com/services", batch!.TargetUrl);
+        Assert.Equal("https://busymakingmedia.com/services", batch.Source);
+    }
+
+    [Fact]
+    public async Task OnPostAsync_PreservesBareDomainPortAndExplicitSchemes()
+    {
+        var store = new InMemoryExtractionResultStore();
+        var extraction = new FakeContentExtractionService(urls =>
+            [new ExtractionResult(urls.Single(), new ReadableDocument("Article", "<p>Text</p>", "Text"), null)]);
+        var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
+        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        {
+            TargetUrl = "example.com:8443/path"
+        };
+
+        await page.OnPostAsync(CancellationToken.None);
+
+        Assert.Equal(["https://example.com:8443/path"], extraction.RequestedUrls);
+    }
+
+    [Fact]
     public async Task OnPostAsync_SearchesAndExtractsEveryResultUrl()
     {
         var store = new InMemoryExtractionResultStore();

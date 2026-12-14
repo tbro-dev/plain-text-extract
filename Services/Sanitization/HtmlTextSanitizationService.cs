@@ -10,7 +10,7 @@ public sealed class HtmlTextSanitizationService : ITextSanitizationService
     private static readonly HashSet<string> ExcludedElements = new(StringComparer.OrdinalIgnoreCase)
     {
         "script", "style", "noscript", "template", "svg", "iframe", "nav", "footer", "aside",
-        "form", "button", "input", "select", "textarea"
+        "button", "input", "select", "textarea"
     };
 
     private static readonly HashSet<string> BlockElements = new(StringComparer.OrdinalIgnoreCase)

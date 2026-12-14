@@ -16,8 +16,9 @@
 
             <div class="mb-3">
                 <label asp-for="TargetUrl" class="form-label"></label>
-                <input asp-for="TargetUrl" class="form-control" autocomplete="url" />
+                <input asp-for="TargetUrl" class="form-control" autocomplete="url" placeholder="example.com or https://example.com" />
                 <span asp-validation-for="TargetUrl" class="text-danger"></span>
+                <div class="form-text">If you enter a domain without a scheme, HTTPS is used automatically.</div>
             </div>
 
             <div class="text-center mb-3" aria-hidden="true">— or —</div>
