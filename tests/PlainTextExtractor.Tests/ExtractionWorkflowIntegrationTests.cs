@@ -25,6 +25,12 @@ public sealed class ExtractionWorkflowIntegrationTests
             HandleCookies = true
         });
 
+        using var homePage = await client.GetAsync("/");
+        var homeDocument = await new HtmlParser().ParseDocumentAsync(await homePage.Content.ReadAsStringAsync());
+        Assert.True(homeDocument.QuerySelector("input[name='SearchKeywords']")?.HasAttribute("disabled"));
+        Assert.True(homeDocument.QuerySelector("input[name='ResultsCount']")?.HasAttribute("disabled"));
+        Assert.Contains("Brave Search API key is not configured", homeDocument.Body!.TextContent);
+
         using var resultPage = await SubmitFormAsync(client, new Dictionary<string, string>
         {
             ["TargetUrl"] = "https://example.test/article",
@@ -93,12 +99,17 @@ public sealed class ExtractionWorkflowIntegrationTests
     [Fact]
     public async Task KeywordSubmission_RendersSuccessAndPerUrlFailureInSameBatch()
     {
-        await using var factory = new ExtractionApplicationFactory();
+        await using var factory = new ExtractionApplicationFactory(enableSearch: true);
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = true,
             HandleCookies = true
         });
+
+        using var homePage = await client.GetAsync("/");
+        var homeDocument = await new HtmlParser().ParseDocumentAsync(await homePage.Content.ReadAsStringAsync());
+        Assert.False(homeDocument.QuerySelector("input[name='SearchKeywords']")?.HasAttribute("disabled"));
+        Assert.Equal("true", homeDocument.QuerySelector("[data-query-history-form]")?.GetAttribute("data-search-enabled"));
 
         using var resultPage = await SubmitFormAsync(client, new Dictionary<string, string>
         {
@@ -164,11 +175,12 @@ public sealed class ExtractionWorkflowIntegrationTests
         return await client.PostAsync("/", content);
     }
 
-    private sealed class ExtractionApplicationFactory : WebApplicationFactory<Program>
+    private sealed class ExtractionApplicationFactory(bool enableSearch = false) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("Search:Brave:ApiKey", enableSearch ? "test-api-key" : string.Empty);
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IHtmlDownloader>();

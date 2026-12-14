@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 using PlainTextExtractor.Models;
 using PlainTextExtractor.Services.Extraction;
 using PlainTextExtractor.Services.Results;
@@ -12,11 +13,14 @@ public class IndexModel(
     IExtractionResultStore resultStore,
     IContentExtractionService contentExtractionService,
     ISearchProvider searchProvider,
+    IOptions<BraveSearchOptions> searchOptions,
     ILogger<IndexModel> logger) : PageModel
 {
     [BindProperty]
     [Display(Name = "Target URL")]
     public string? TargetUrl { get; set; }
+
+    public bool IsSearchEnabled => !string.IsNullOrWhiteSpace(searchOptions.Value.ApiKey);
 
     [BindProperty]
     [Display(Name = "Search Keywords")]
@@ -36,6 +40,10 @@ public class IndexModel(
         if (string.IsNullOrWhiteSpace(TargetUrl) && string.IsNullOrWhiteSpace(SearchKeywords))
         {
             ModelState.AddModelError(string.Empty, "Enter a target URL or search keywords.");
+        }
+        else if (string.IsNullOrWhiteSpace(TargetUrl) && !IsSearchEnabled)
+        {
+            ModelState.AddModelError(nameof(SearchKeywords), "Keyword search is unavailable because a Brave Search API key is not configured.");
         }
 
         if (!ModelState.IsValid)

@@ -25,13 +25,17 @@
 
             <div class="mb-3">
                 <label asp-for="SearchKeywords" class="form-label"></label>
-                <input asp-for="SearchKeywords" class="form-control" />
+                <input asp-for="SearchKeywords" class="form-control" disabled="@(!Model.IsSearchEnabled)" />
                 <span asp-validation-for="SearchKeywords" class="text-danger"></span>
+                @if (!Model.IsSearchEnabled)
+                {
+                    <div class="form-text">Keyword search is unavailable because a Brave Search API key is not configured.</div>
+                }
             </div>
 
             <div class="mb-3">
                 <label asp-for="ResultsCount" class="form-label"></label>
-                <input asp-for="ResultsCount" class="form-control" min="1" max="20" />
+                <input asp-for="ResultsCount" class="form-control" min="1" max="20" disabled="@(!Model.IsSearchEnabled)" />
                 <span asp-validation-for="ResultsCount" class="text-danger"></span>
                 <div class="form-text">Choose between 1 and 20 results.</div>
             </div>

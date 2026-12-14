@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using PlainTextExtractor.Models;
 using PlainTextExtractor.Pages;
 using PlainTextExtractor.Services.Extraction;
@@ -18,7 +20,7 @@ public sealed class IndexSubmissionTests
         var extraction = new FakeContentExtractionService(urls =>
             [new ExtractionResult(urls.Single(), new ReadableDocument("Article", "<p>Text</p>", "Text"), null)]);
         var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
-        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        var page = new IndexModel(store, extraction, search, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), NullLogger<IndexModel>.Instance)
         {
             TargetUrl = " https://example.test/article "
         };
@@ -40,7 +42,7 @@ public sealed class IndexSubmissionTests
         var extraction = new FakeContentExtractionService(urls =>
             [new ExtractionResult(urls.Single(), new ReadableDocument("Article", "<p>Text</p>", "Text"), null)]);
         var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
-        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        var page = new IndexModel(store, extraction, search, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), NullLogger<IndexModel>.Instance)
         {
             TargetUrl = "  busymakingmedia.com/services "
         };
@@ -61,7 +63,7 @@ public sealed class IndexSubmissionTests
         var extraction = new FakeContentExtractionService(urls =>
             [new ExtractionResult(urls.Single(), new ReadableDocument("Article", "<p>Text</p>", "Text"), null)]);
         var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
-        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        var page = new IndexModel(store, extraction, search, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), NullLogger<IndexModel>.Instance)
         {
             TargetUrl = "example.com:8443/path"
         };
@@ -88,7 +90,7 @@ public sealed class IndexSubmissionTests
                 new SearchResult("Second", "https://example.test/second", "Second snippet")
             ];
         });
-        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        var page = new IndexModel(store, extraction, search, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), NullLogger<IndexModel>.Instance)
         {
             SearchKeywords = " climate research ",
             ResultsCount = 2
@@ -106,23 +108,21 @@ public sealed class IndexSubmissionTests
     }
 
     [Fact]
-    public async Task OnPostAsync_StoresSearchProviderErrorsForResultsPage()
+    public async Task OnPostAsync_RejectsKeywordSearchWhenApiKeyIsNotConfigured()
     {
         var store = new InMemoryExtractionResultStore();
         var extraction = new FakeContentExtractionService(_ => []);
-        var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search credentials are missing."));
-        var page = new IndexModel(store, extraction, search, NullLogger<IndexModel>.Instance)
+        var search = new FakeSearchProvider((_, _) => throw new InvalidOperationException("Search must not run."));
+        var page = new IndexModel(store, extraction, search, Options.Create(new BraveSearchOptions()), NullLogger<IndexModel>.Instance)
         {
             SearchKeywords = "query"
         };
 
-        var result = Assert.IsType<RedirectToPageResult>(await page.OnPostAsync(CancellationToken.None));
-        var id = Assert.IsType<Guid>(result.RouteValues!["id"]);
+        var result = Assert.IsType<PageResult>(await page.OnPostAsync(CancellationToken.None));
 
-        Assert.True(store.TryGet(id, out var batch));
-        Assert.Empty(batch!.Results);
-        Assert.Equal("Search is temporarily unavailable. Please try again later.", batch.Message);
-        Assert.DoesNotContain("Search credentials are missing", batch.Message);
+        Assert.False(page.ModelState.IsValid);
+        Assert.Contains(page.ModelState[nameof(IndexModel.SearchKeywords)]!.Errors,
+            error => error.ErrorMessage.Contains("API key is not configured", StringComparison.Ordinal));
         Assert.Empty(extraction.RequestedUrls);
     }
 

@@ -1,4 +1,6 @@
-﻿<!DOCTYPE html>
+﻿@using PlainTextExtractor.Services.Search
+@inject Microsoft.Extensions.Options.IOptions<BraveSearchOptions> SearchOptions
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -37,7 +39,7 @@
                 @RenderBody()
             </main>
         </div>
-        <form method="post" asp-page="/Index" class="d-none" data-query-history-form data-extraction-submit>
+        <form method="post" asp-page="/Index" class="d-none" data-query-history-form data-search-enabled="@(string.IsNullOrWhiteSpace(SearchOptions.Value.ApiKey) ? "false" : "true")" data-extraction-submit>
             <input type="hidden" name="TargetUrl" />
             <input type="hidden" name="SearchKeywords" />
             <input type="hidden" name="ResultsCount" value="5" />

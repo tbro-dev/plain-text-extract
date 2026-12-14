@@ -44,6 +44,49 @@
     });
 });
 
+function logUserEvent(eventName, element) {
+    const target = {
+        tag: element.tagName.toLowerCase(),
+        id: element.id || undefined,
+        className: typeof element.className === "string" ? element.className : undefined,
+        name: element.getAttribute("name") || undefined,
+        type: element.getAttribute("type") || undefined,
+        dataAttributes: Array.from(element.attributes)
+            .filter(attribute => attribute.name.startsWith("data-"))
+            .map(attribute => attribute.name)
+    };
+
+    console.log("[UserEvent]", {
+        event: eventName,
+        page: window.location.pathname,
+        target,
+        timestamp: new Date().toISOString()
+    });
+}
+
+document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const control = event.target.closest("a, button, input[type='button'], input[type='submit'], [role='button']");
+    if (control) {
+        logUserEvent("click", control);
+    }
+});
+
+document.addEventListener("submit", (event) => {
+    if (event.target instanceof HTMLFormElement) {
+        logUserEvent("submit", event.target);
+    }
+});
+
+document.addEventListener("change", (event) => {
+    if (event.target instanceof HTMLElement && event.target.matches("input, select, textarea")) {
+        logUserEvent("change", event.target);
+    }
+});
+
 const readerPageLength = 2400;
 
 function splitIntoReaderPages(text) {
@@ -123,7 +166,11 @@ function renderQueryHistory() {
         openButton.type = "button";
         openButton.className = "btn btn-link query-history-open";
         openButton.textContent = entry.targetUrl || entry.searchKeywords;
-        openButton.setAttribute("aria-label", `Run saved query: ${openButton.textContent}`);
+        const keywordSearchUnavailable = !entry.targetUrl && entry.searchKeywords && queryHistoryForm?.dataset.searchEnabled !== "true";
+        openButton.disabled = Boolean(keywordSearchUnavailable);
+        openButton.setAttribute("aria-label", keywordSearchUnavailable
+            ? `Keyword search unavailable: ${openButton.textContent}`
+            : `Run saved query: ${openButton.textContent}`);
         openButton.addEventListener("click", () => {
             if (!queryHistoryForm) {
                 return;
