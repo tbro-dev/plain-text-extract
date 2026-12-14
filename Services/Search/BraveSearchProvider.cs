@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using PlainTextExtractor.Models;
+using PlainTextExtractor.Services.Caching;
 
 namespace PlainTextExtractor.Services.Search;
 
 public sealed class BraveSearchProvider(
     HttpClient httpClient,
     IOptions<BraveSearchOptions> options,
-    IMemoryCache memoryCache) : ISearchProvider
+    ExtractionMemoryCache memoryCache) : ISearchProvider
 {
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
     private const string SearchEndpoint = "https://api.search.brave.com/res/v1/web/search";
@@ -34,7 +35,7 @@ public sealed class BraveSearchProvider(
         }
 
         var normalizedQuery = query.Trim();
-        var cacheKey = $"brave-search:{count}:{normalizedQuery}";
+        var cacheKey = ExtractionCacheKeys.ForSearch(count, normalizedQuery);
         if (memoryCache.TryGetValue(cacheKey, out SearchResult[]? cachedResults))
         {
             return cachedResults!.ToList();
@@ -76,7 +77,13 @@ public sealed class BraveSearchProvider(
             searchResults.Add(new SearchResult(title, url, snippet));
         }
 
-        memoryCache.Set(cacheKey, searchResults.ToArray(), CacheDuration);
+        var cacheSize = searchResults.Sum(result =>
+            (long)(result.Title.Length + result.Url.Length + result.Snippet.Length) * sizeof(char));
+        memoryCache.Set(cacheKey, searchResults.ToArray(), new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = CacheDuration,
+            Size = cacheSize
+        });
         return searchResults.ToList();
     }
 

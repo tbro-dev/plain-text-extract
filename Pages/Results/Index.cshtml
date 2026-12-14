@@ -73,6 +73,9 @@
             }
         }
 
-        <a asp-page="/Index" class="btn btn-outline-primary">Start another request</a>
+        <form method="post" asp-page-handler="StartAnotherRequest" class="d-inline">
+            <input type="hidden" name="id" value="@Model.Batch?.Id" />
+            <button type="submit" class="btn btn-outline-primary">Start another request</button>
+        </form>
     </div>
 </div>

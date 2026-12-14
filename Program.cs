@@ -1,13 +1,11 @@
 using System.Net;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
+using PlainTextExtractor.Services.Caching;
 using PlainTextExtractor.Services.Export;
 using PlainTextExtractor.Services.Extraction;
 using PlainTextExtractor.Services.Http;
 using PlainTextExtractor.Services.Readability;
-using PlainTextExtractor.Services.RateLimiting;
 using PlainTextExtractor.Services.Results;
 using PlainTextExtractor.Services.Sanitization;
 using PlainTextExtractor.Services.Search;
@@ -28,31 +26,8 @@ builder.Services.AddOptions<OutboundHttpOptions>()
         "Outbound HTTP retry delay must be between 0 and 5000 milliseconds.")
     .ValidateOnStart();
 
-builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ExtractionMemoryCache>();
 builder.Services.AddRazorPages();
-builder.Services.AddRateLimiter(options =>
-{
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            RequestPartitionKey.Get(context),
-            _ => new FixedWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = 10,
-                QueueLimit = 0,
-                Window = TimeSpan.FromMinutes(1)
-            }));
-    options.OnRejected = (context, _) =>
-    {
-        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-        {
-            context.HttpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds).ToString();
-        }
-
-        return ValueTask.CompletedTask;
-    };
-});
 builder.Services.AddSingleton<IHostAddressResolver, DnsHostAddressResolver>();
 builder.Services.AddSingleton<IUrlSafetyValidator, UrlSafetyValidator>();
 builder.Services.AddTransient<IHtmlDownloader, HtmlDownloader>();
@@ -97,7 +72,6 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseStatusCodePagesWithReExecute("/StatusCode/{0}");
-app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapRazorPages();

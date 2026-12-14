@@ -46,6 +46,7 @@ The key is only needed for keyword searches. The provider validates queries and 
 - Presents long results in a paginated, reader-style window with previous/next controls and a page indicator.
 - Searches extracted text case-insensitively, highlights matches, and navigates to the reader page containing each match.
 - Saves up to 10 recent URL and keyword queries in browser local storage. The sidebar can rerun individual queries, delete one entry, or clear all history; entries remain on that browser only.
+- Shows an accessible progress bar and elapsed time after submission, with an approximate duration based on direct URL versus keyword search; it signals when work exceeds the estimate.
 - Keeps batches in memory for up to 30 minutes.
 
 ### Security and reliability
@@ -53,8 +54,7 @@ The key is only needed for keyword searches. The provider validates queries and 
 - Allows HTTP and HTTPS only. Rejects localhost and non-public addresses, including private and link-local IP ranges.
 - Validates redirects and pins each connection to the validated address to mitigate DNS rebinding and redirect-based SSRF.
 - Limits downloaded page content to 10 MB and configures HTTP clients with a 30-second default timeout and the `PlainTextExtractorBot/1.0` user agent.
-- Caches successful page responses for five minutes and search responses for ten minutes.
-- Applies a global limit of 10 requests per minute per authenticated user, or per remote IP address for anonymous visitors. Rate-limited requests receive HTTP 429.
+- Caches successful page responses for five minutes and search responses for ten minutes, with a shared 128 MB size limit. Choosing **Start another request** evicts the current batch and its associated page/search cache entries; remaining entries expire or are evicted as the size limit is reached.
 - Uses Polly-based HTTP resilience with up to three retries, exponential backoff, jitter, and a 30-second total request timeout by default.
 - Logs failures server-side and shows generic user-facing extraction errors. Unhandled application errors display a request-correlated error page; HTTP errors display status-specific pages.
 

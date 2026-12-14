@@ -1,4 +1,50 @@
-﻿const readerPageLength = 2400;
+﻿document.querySelectorAll("form[data-extraction-submit]").forEach((form) => {
+    form.addEventListener("submit", () => {
+        const progress = document.querySelector("[data-request-progress]");
+        const progressFill = document.querySelector("[data-request-progress-fill]");
+        const progressBar = document.querySelector("[data-request-progress-bar]");
+        const progressTitle = document.querySelector("[data-request-progress-title]");
+        const progressStatus = document.querySelector("[data-request-progress-status]");
+        if (!progress || !progressFill || !progressBar || !progressTitle || !progressStatus) {
+            return;
+        }
+
+        const targetUrl = form.elements.namedItem("TargetUrl")?.value.trim();
+        const searchKeywords = form.elements.namedItem("SearchKeywords")?.value.trim();
+        const estimateSeconds = targetUrl ? 5 : 30;
+        const startedAt = Date.now();
+        progress.hidden = false;
+        progressTitle.textContent = "Working on your request";
+        progressStatus.textContent = targetUrl
+            ? "A URL request usually takes a few seconds. This is an estimate, not a guaranteed completion time."
+            : "A keyword search may take up to 30 seconds. This is an estimate, not a guaranteed completion time.";
+
+        const updateProgress = () => {
+            const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+            const percentage = Math.min(90, Math.round((elapsedSeconds / estimateSeconds) * 90));
+            progressFill.style.width = `${percentage}%`;
+            progressBar.setAttribute("aria-valuenow", String(percentage));
+            const elapsed = elapsedSeconds === 1 ? "1 second" : `${elapsedSeconds} seconds`;
+            if (elapsedSeconds > estimateSeconds) {
+                progressTitle.textContent = "Still working";
+                progressStatus.textContent = `Elapsed: ${elapsed}. This request is taking longer than the estimate; it is still in progress.`;
+            } else {
+                progressTitle.textContent = `Working on your request (${percentage}%)`;
+                progressStatus.textContent = `Elapsed: ${elapsed}. Approximate estimate: ${estimateSeconds} seconds.`;
+            }
+        };
+
+        updateProgress();
+        window.setInterval(updateProgress, 1000);
+        const submitButton = form.querySelector("button[type='submit']");
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Working...";
+        }
+    });
+});
+
+const readerPageLength = 2400;
 
 function splitIntoReaderPages(text) {
     const pages = [];

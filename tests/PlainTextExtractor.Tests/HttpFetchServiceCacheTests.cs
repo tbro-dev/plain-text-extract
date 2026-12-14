@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.Caching.Memory;
+using PlainTextExtractor.Services.Caching;
 using PlainTextExtractor.Services.Http;
 using Xunit;
 
@@ -14,7 +14,7 @@ public sealed class HttpFetchServiceCacheTests
     public async Task FetchAsync_CachesSuccessfulPageContent()
     {
         var requestCount = 0;
-        using var cache = new MemoryCache(new MemoryCacheOptions());
+        using var cache = new ExtractionMemoryCache();
         using var client = CreateClient(_ =>
         {
             requestCount++;
@@ -35,7 +35,7 @@ public sealed class HttpFetchServiceCacheTests
     public async Task FetchAsync_DoesNotCacheRedirects()
     {
         var requestCount = 0;
-        using var cache = new MemoryCache(new MemoryCacheOptions());
+        using var cache = new ExtractionMemoryCache();
         using var client = CreateClient(_ =>
         {
             requestCount++;
@@ -55,7 +55,7 @@ public sealed class HttpFetchServiceCacheTests
     [Fact]
     public async Task FetchAsync_RequiresValidatedAddressesEvenWhenPageIsCached()
     {
-        using var cache = new MemoryCache(new MemoryCacheOptions());
+        using var cache = new ExtractionMemoryCache();
         using var client = CreateClient(_ => HtmlResponse("cached"));
         var service = new HttpFetchService(client, cache);
         var uri = new Uri("https://example.test/article");

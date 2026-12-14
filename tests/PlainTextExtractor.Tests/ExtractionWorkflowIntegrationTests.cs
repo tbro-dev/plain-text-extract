@@ -38,6 +38,8 @@ public sealed class ExtractionWorkflowIntegrationTests
         Assert.Contains("data-target-url=\"https://example.test/article\"", resultHtml);
         Assert.Contains("Previous queries", resultHtml);
         Assert.Contains("Delete all", resultHtml);
+        Assert.Contains("Start another request", resultHtml);
+        Assert.Contains("StartAnotherRequest", resultHtml);
         Assert.Contains("Integration article", resultHtml);
         Assert.Contains("Extracted article text.", resultHtml);
         Assert.DoesNotContain("Navigation should be removed.", resultHtml);
@@ -151,6 +153,9 @@ public sealed class ExtractionWorkflowIntegrationTests
         formPage.EnsureSuccessStatusCode();
         var formHtml = await formPage.Content.ReadAsStringAsync();
         var document = await new HtmlParser().ParseDocumentAsync(formHtml);
+        Assert.NotNull(document.QuerySelector("[data-request-progress][hidden]"));
+        Assert.NotNull(document.QuerySelector("[data-request-progress-bar][role='progressbar']"));
+        Assert.NotNull(document.QuerySelector("form[data-extraction-submit]"));
         var token = document.QuerySelector("input[name='__RequestVerificationToken']")?.GetAttribute("value");
         Assert.False(string.IsNullOrWhiteSpace(token));
         formValues["__RequestVerificationToken"] = token!;

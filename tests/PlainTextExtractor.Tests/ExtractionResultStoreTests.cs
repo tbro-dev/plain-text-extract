@@ -36,6 +36,18 @@ public sealed class ExtractionResultStoreTests
     }
 
     [Fact]
+    public void Remove_DeletesStoredBatch()
+    {
+        var store = new InMemoryExtractionResultStore();
+        var id = store.Store(new ExtractionBatchResult("https://example.test", []));
+
+        Assert.True(store.Remove(id));
+        Assert.False(store.TryGet(id, out var batch));
+        Assert.Null(batch);
+        Assert.False(store.Remove(id));
+    }
+
+    [Fact]
     public void Store_RejectsNullBatch()
     {
         var store = new InMemoryExtractionResultStore();

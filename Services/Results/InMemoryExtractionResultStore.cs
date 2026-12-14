@@ -47,6 +47,11 @@ public sealed class InMemoryExtractionResultStore : IExtractionResultStore
         return false;
     }
 
+    public bool Remove(Guid id)
+    {
+        return _results.TryRemove(id, out _);
+    }
+
     private void RemoveExpiredResults(DateTimeOffset now)
     {
         foreach (var entry in _results)

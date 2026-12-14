@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using PlainTextExtractor.Models;
+using PlainTextExtractor.Services.Caching;
 using PlainTextExtractor.Services.Export;
 using PlainTextExtractor.Services.Results;
 
@@ -10,7 +11,8 @@ namespace PlainTextExtractor.Pages.Results;
 
 public sealed class IndexModel(
     IExtractionResultStore resultStore,
-    IMarkdownGenerator markdownGenerator) : PageModel
+    IMarkdownGenerator markdownGenerator,
+    ExtractionMemoryCache memoryCache) : PageModel
 {
     public ExtractionBatchResult? Batch { get; private set; }
 
@@ -23,6 +25,34 @@ public sealed class IndexModel(
 
         Batch = batch;
         return Page();
+    }
+
+    public IActionResult OnPostStartAnotherRequest(Guid id)
+    {
+        if (resultStore.TryGet(id, out var batch) && batch is not null)
+        {
+            foreach (var result in batch.Results)
+            {
+                if (Uri.TryCreate(result.Url, UriKind.Absolute, out var uri))
+                {
+                    memoryCache.Remove(ExtractionCacheKeys.ForPage(uri));
+                }
+            }
+
+            if (batch.TargetUrl is not null && Uri.TryCreate(batch.TargetUrl, UriKind.Absolute, out var targetUri))
+            {
+                memoryCache.Remove(ExtractionCacheKeys.ForPage(targetUri));
+            }
+
+            if (batch.SearchKeywords is not null)
+            {
+                memoryCache.Remove(ExtractionCacheKeys.ForSearch(batch.ResultsCount, batch.SearchKeywords.Trim()));
+            }
+
+            resultStore.Remove(id);
+        }
+
+        return RedirectToPage("/Index");
     }
 
     public IActionResult OnGetDownloadTxt(Guid id, int index)

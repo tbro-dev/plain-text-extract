@@ -1,10 +1,11 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
+using PlainTextExtractor.Services.Caching;
 
 namespace PlainTextExtractor.Services.Http;
 
-public sealed class HttpFetchService(HttpClient httpClient, IMemoryCache memoryCache) : IHttpFetchService
+public sealed class HttpFetchService(HttpClient httpClient, ExtractionMemoryCache memoryCache) : IHttpFetchService
 {
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
     private const int MaxResponseSizeBytes = 10 * 1024 * 1024;
@@ -27,7 +28,7 @@ public sealed class HttpFetchService(HttpClient httpClient, IMemoryCache memoryC
             throw new ArgumentException("At least one validated destination address is required.", nameof(validatedAddresses));
         }
 
-        var cacheKey = $"page-content:{uri.AbsoluteUri}";
+        var cacheKey = ExtractionCacheKeys.ForPage(uri);
         if (memoryCache.TryGetValue(cacheKey, out HttpFetchResult? cachedResult))
         {
             return cachedResult!;
@@ -81,7 +82,11 @@ public sealed class HttpFetchService(HttpClient httpClient, IMemoryCache memoryC
         using var reader = new StreamReader(contentBuffer, encoding, detectEncodingFromByteOrderMarks: true);
 
         var result = new HttpFetchResult(response.StatusCode, await reader.ReadToEndAsync(cancellationToken), null);
-        memoryCache.Set(cacheKey, result, CacheDuration);
+        memoryCache.Set(cacheKey, result, new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = CacheDuration,
+            Size = result.Content!.Length * sizeof(char)
+        });
         return result;
     }
 

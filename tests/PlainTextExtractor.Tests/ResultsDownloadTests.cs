@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using PlainTextExtractor.Models;
+using PlainTextExtractor.Services.Caching;
 using PlainTextExtractor.Pages.Results;
 using PlainTextExtractor.Services.Export;
 using PlainTextExtractor.Services.Results;
@@ -106,6 +107,34 @@ public sealed class ResultsDownloadTests
     private static Guid StoreResult(IExtractionResultStore store, ExtractionResult result) =>
         store.Store(new ExtractionBatchResult(result.Url, [result]));
 
-    private static IndexModel CreatePage(IExtractionResultStore store) =>
-        new(store, new MarkdownGenerator());
+    [Fact]
+    public void OnPostStartAnotherRequest_RemovesBatchAndItsCachedEntries()
+    {
+        var store = new InMemoryExtractionResultStore();
+        using var memoryCache = new ExtractionMemoryCache();
+        var pageUrl = new Uri("https://example.test/article");
+        var searchKey = PlainTextExtractor.Services.Caching.ExtractionCacheKeys.ForSearch(3, "sample query");
+        memoryCache.Set(PlainTextExtractor.Services.Caching.ExtractionCacheKeys.ForPage(pageUrl), "cached page");
+        memoryCache.Set(searchKey, new object());
+        var batchId = store.Store(new ExtractionBatchResult("Search: sample query",
+        [
+            new ExtractionResult(pageUrl.AbsoluteUri, new ReadableDocument("Article", "<p>Text</p>", "Text"), null)
+        ])
+        {
+            SearchKeywords = "sample query",
+            ResultsCount = 3
+        });
+        var page = new IndexModel(store, new MarkdownGenerator(), memoryCache);
+
+        var result = Assert.IsType<RedirectToPageResult>(page.OnPostStartAnotherRequest(batchId));
+
+        Assert.Equal("/Index", result.PageName);
+        Assert.False(store.TryGet(batchId, out _));
+        Assert.False(memoryCache.TryGetValue<object>(
+            PlainTextExtractor.Services.Caching.ExtractionCacheKeys.ForPage(pageUrl), out _));
+        Assert.False(memoryCache.TryGetValue<object>(searchKey, out _));
+        }
+
+        private static IndexModel CreatePage(IExtractionResultStore store) =>
+            new(store, new MarkdownGenerator(), new ExtractionMemoryCache());
 }

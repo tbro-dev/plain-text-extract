@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
+using PlainTextExtractor.Services.Caching;
 using PlainTextExtractor.Services.Search;
 using Xunit;
 
@@ -103,7 +103,7 @@ public sealed class BraveSearchProviderTests
         var provider = new BraveSearchProvider(
             CreateClient(_ => throw new InvalidOperationException("Request should not be sent.")),
             Options.Create(new BraveSearchOptions()),
-            new MemoryCache(new MemoryCacheOptions()));
+            new ExtractionMemoryCache());
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => provider.SearchAsync("query", 5));
 
@@ -129,7 +129,7 @@ public sealed class BraveSearchProviderTests
     }
 
     private static BraveSearchProvider CreateProvider(HttpClient client) =>
-        new(client, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), new MemoryCache(new MemoryCacheOptions()));
+        new(client, Options.Create(new BraveSearchOptions { ApiKey = "test-api-key" }), new ExtractionMemoryCache());
 
     private static HttpClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> responseFactory) =>
         new(new StubHttpMessageHandler(responseFactory));
